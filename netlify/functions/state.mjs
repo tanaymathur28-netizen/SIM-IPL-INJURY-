@@ -1,7 +1,7 @@
 import { getStore } from "@netlify/blobs";
 const json = (o, status = 200) => new Response(JSON.stringify(o), {status, headers: { "content-type": "application/json", "cache-control": "no-store" }});
 export default async (req) => {
-  const store = getStore("injury-desk");
+  const store = getStore({ name: "injury-desk", consistency: "strong" });
   if (req.method === "GET") { const state = await store.get("state", { type: "json" }); return json({ state: state || null }); }
   if (req.method === "POST") {
     const key = Netlify.env.get("ADMIN_KEY");
