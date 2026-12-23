@@ -66,7 +66,7 @@ const GWS=[2,4,6,8,10,12,14,16],TOTAL=18,FOREVER=999;
 const CNT=[[1,30],[2,30],[3,20],[4,10],[5,10]],CAT=[['First Team',70],['Bench',30]],DUR=[['2 games',35,2],['4 games',40,4],['8 games',15,8],['Out for season',10,FOREVER]];
 const COL=['#ffc400','#ff2d46','#ff8a1f','#9c1126','#ffe07a','#ff5c70','#d99a00','#c4182f','#ffb347','#7a0e1d','#fff0b0','#ff7a1a','#e0243c'],DARK=new Set(['#ffc400','#ff8a1f','#ffe07a','#d99a00','#ffb347','#fff0b0','#ff7a1a']);
 let warn=false,S,tab='spin',asof=null,undo=[],busy=false,auto=false;
-let MODE='local',REV=0,KEY='',pend=false,pushing=false,lastSig='';
+let retry=0,MODE='local',REV=0,KEY='',pend=false,pushing=false,lastSig='';
 const API='/api/state';
 const canSpin=()=>MODE!=='viewer';
 const sigOf=()=>JSON.stringify([S.inj,S.rounds,S.log,S.cur,S.nid]);
@@ -75,9 +75,9 @@ function applyShared(st){st=st||{};S.inj=st.inj||[];S.rounds=st.rounds||[];S.log
 async function push(){if(MODE!=='admin')return;pend=true;if(pushing)return;pushing=true;
  while(pend){pend=false;try{const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json','x-admin-key':KEY},body:JSON.stringify({state:sharedPart()})});
   const j=await r.json().catch(()=>({}));
-  if(r.ok)REV=j.rev;else if(r.status===409){applyShared(j.state);toast('Another device changed the data. Loaded the latest.');pend=false;render()}else{toast('Could not save to the server: '+(j.error||r.status))}}catch(e){toast('Offline: not saved to the server')}}
+  if(r.ok){REV=j.rev;retry=0}else if(r.status===409){if(retry<4&&j.state){retry++;REV=j.state.rev||0;pend=true;await new Promise(z=>setTimeout(z,400))}else{retry=0;applyShared(j.state);toast('Another device changed the data. Loaded the latest.');pend=false;render()}}else{toast('Could not save to the server: '+(j.error||r.status))}}catch(e){toast('Offline: not saved to the server')}}
  pushing=false}
-async function poll(){if(MODE==='local'||busy||pushing||pend)return;try{const r=await fetch(API+'?t='+Date.now());const j=await r.json();const st=j.state;if(st&&st.rev!==REV){applyShared(st);render()}}catch(e){}}
+async function poll(){if(MODE==='local'||busy||pushing||pend||(MODE==='admin'&&S.cur))return;try{const r=await fetch(API+'?t='+Date.now());const j=await r.json();const st=j.state;if(busy||pushing||pend||(MODE==='admin'&&S.cur))return;if(st&&(st.rev||0)>REV){applyShared(st);render()}}catch(e){}}
 async function init(){load();
  try{const r=await fetch(API+'?t='+Date.now());if(r.ok&&(r.headers.get('content-type')||'').includes('json')){const j=await r.json();MODE='viewer';applyShared(j.state);
   let k='';try{k=localStorage.getItem('ipl_admin_key')||''}catch(e){}
@@ -149,7 +149,7 @@ function unlockLast(){const r=S.rounds[S.rounds.length-1];if(!r)return;ask(`Unlo
 function unlockDo(r){S.inj=S.inj.filter(i=>!r.ids.includes(i.id));S.rounds.pop();say(`GW${r.gw} round UNLOCKED and its injuries removed`);render()}
 async function runAll(){auto=true;while(auto&&S.cur&&nextStep()){await doStep();await new Promise(r=>setTimeout(r,700))}auto=false;render()}
 /* ---------- views ---------- */
-function render(spinning){save();
+function render(spinning){if(canSpin()&&S.cur&&!busy&&!nextStep())lock();save();
   q('#nav').innerHTML=[['spin','Spin'],['inj','Injuries'],['sq','Squads'],['log','Log']].map(([k,l])=>`<button aria-pressed="${tab===k}" onclick="tab='${k}';render()">${l}</button>`).join('')+(MODE==='viewer'?'<button onclick="loginBox()">Admin</button>':MODE==='admin'?'<button onclick="adminLogout()">Admin on &middot; log out</button>':'');
  q('#modeTag').textContent={local:'Local mode',viewer:'Live &middot; view only',admin:'Live &middot; admin'}[MODE].replace('&middot;','·');
   q('#main').innerHTML=({spin:vSpin,inj:vInj,sq:vSq,log:vLog})[tab]();
