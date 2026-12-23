@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IPL Sim Injury Desk</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#f3efe3;--mu:#a89f86;--gold:#ffc400;--bad:#ff2d46;--ln:rgba(255,196,0,.22);--cut:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--ink);font:500 16px/1.5 Rajdhani,system-ui,sans-serif;background:radial-gradient(900px 500px at 85% -10%,rgba(255,45,70,.28),transparent 60%),radial-gradient(700px 400px at 0 100%,rgba(255,196,0,.12),transparent 60%),linear-gradient(rgba(255,196,0,.05) 1px,transparent 1px) 0 0/40px 40px,linear-gradient(90deg,rgba(255,196,0,.05) 1px,transparent 1px) 0 0/40px 40px,#050507;background-attachment:fixed}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px);z-index:50}
+h1,h2,h3,.big,th,nav button,.btn,.step{font-family:Orbitron,'Arial Narrow',sans-serif;margin:0}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px 20px;background:rgba(5,5,7,.88);border-bottom:2px solid var(--bad);box-shadow:0 2px 0 var(--gold),0 8px 30px rgba(255,45,70,.35)}
+.top h1{font-size:26px;letter-spacing:.14em;font-weight:900;line-height:1;color:var(--gold);text-shadow:0 0 14px rgba(255,196,0,.6)}
+.top h1::after{content:" //INJURIES";color:var(--bad);font-size:14px;text-shadow:0 0 10px rgba(255,45,70,.8)}
+.top small{display:block;color:var(--mu);letter-spacing:.2em;text-transform:uppercase;font-size:12px;margin-top:4px}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav button,.btn{border:1px solid var(--ln);background:rgba(0,0,0,.5);color:var(--ink);padding:9px 15px;font-weight:700;font-size:12px;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px));transition:.15s}
+nav button:hover,.btn:hover:not(:disabled){color:var(--gold);border-color:var(--gold)}
+nav button[aria-pressed=true],.btn.hot{background:var(--gold);color:#000;border-color:var(--gold);box-shadow:0 0 18px rgba(255,196,0,.6)}
+.btn.red{background:var(--bad);color:#fff;border-color:var(--bad);box-shadow:0 0 18px rgba(255,45,70,.55)}
+.btn:disabled{opacity:.3;cursor:not-allowed;box-shadow:none}
+.btn.done{opacity:.45;text-decoration:line-through}
+main{max-width:1050px;margin:0 auto;padding:20px 16px 48px}
+.card{background:linear-gradient(160deg,rgba(255,196,0,.06),rgba(255,45,70,.04) 60%,rgba(0,0,0,.6));border:1px solid var(--ln);padding:14px;clip-path:var(--cut);margin-top:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;margin-top:14px}.grid .card{margin-top:0}
+select,input[type=text],input:not([type]),textarea{background:#0a0a0f;color:var(--ink);border:1px solid var(--ln);padding:9px;font:600 15px Rajdhani,sans-serif;border-radius:0}
+textarea{width:100%;min-height:150px;resize:vertical;font:13px 'Share Tech Mono',monospace}
+input.nm{width:100%;font:700 18px Orbitron,sans-serif;letter-spacing:.06em;color:var(--gold);margin-bottom:6px}
+.lbl{margin:10px 0 6px;color:var(--mu);font-size:13px;letter-spacing:.1em;text-transform:uppercase}
+.stage{display:grid;grid-template-columns:minmax(290px,380px) 1fr;gap:14px;align-items:start}
+@media(max-width:820px){.stage{grid-template-columns:1fr}}
+#wheelBox{position:relative;width:340px;max-width:100%;margin:6px auto}
+#ptr{position:absolute;left:50%;top:-8px;transform:translateX(-50%);width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-top:26px solid #fff;z-index:2;filter:drop-shadow(0 0 8px var(--bad))}
+#wheel{width:100%;filter:drop-shadow(0 0 22px rgba(255,45,70,.45))}
+#ov{position:fixed;inset:0;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;z-index:100;padding:16px}
+#ov .card{max-width:420px;margin:0;background:#07070a}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#07070a;border:1px solid var(--bad);color:var(--ink);padding:12px 18px;z-index:101;box-shadow:0 0 26px rgba(255,45,70,.5);max-width:90vw}
+.tg{display:inline-block;font:700 11px Orbitron,sans-serif;letter-spacing:.06em;padding:2px 8px;border:1px solid var(--ln);color:var(--mu);text-transform:uppercase}
+.tg.gold{border-color:var(--gold);color:var(--gold)}.tg.red{border-color:var(--bad);color:var(--bad)}
+.step{font-size:12px;letter-spacing:.22em;color:var(--mu);text-transform:uppercase}
+.big{font-size:clamp(22px,4vw,32px);font-weight:900;color:var(--gold);text-shadow:0 0 18px rgba(255,196,0,.55);margin:4px 0 12px;letter-spacing:.06em}
+.gwbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:8px;margin-top:10px}
+.gwbar .btn{padding:14px 6px;font-size:16px;text-align:center}
+.inj{display:grid;grid-template-columns:1fr auto;gap:2px 12px;background:rgba(0,0,0,.55);border-left:4px solid var(--bad);padding:10px 12px;margin-bottom:8px}
+.inj.wait{border-left-color:var(--ln)}.inj.fin{border-left-color:var(--gold)}
+.inj b{font:700 13px Orbitron,sans-serif;letter-spacing:.08em;color:var(--gold)}
+.inj .pl{font-size:20px;font-weight:700}
+.inj .len{font:900 18px Orbitron,sans-serif;color:var(--bad);text-shadow:0 0 10px rgba(255,45,70,.6);text-align:right}
+.inj small{color:var(--mu);grid-column:1/-1}
+.tw{overflow:auto;border:1px solid var(--ln);margin-top:10px}
+table{border-collapse:collapse;width:100%;min-width:560px}
+th{background:#14090b;color:var(--gold);text-align:left;padding:10px;white-space:nowrap;font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+td{padding:8px 10px;border-top:1px solid var(--ln);font-family:'Share Tech Mono',monospace;font-size:13px}tr:hover td{background:rgba(255,45,70,.08)}
+td:nth-child(2){font-family:Rajdhani,sans-serif;font-size:16px;font-weight:700}
+.mu{color:var(--mu)}.sm{font-size:13px}
+.log div{padding:6px 0;border-bottom:1px solid var(--ln);font-size:14px}
+.log span{font-family:'Share Tech Mono',monospace;color:var(--mu);font-size:12px}
+.note{border:1px dashed var(--gold);background:rgba(255,196,0,.05);padding:10px 12px;margin-top:12px;font-size:14px}
+.note b{color:var(--gold)}
+:focus-visible{outline:2px solid var(--bad);outline-offset:2px}
+</style></head><body>
+<div class="top"><div><h1>IPL SIM</h1><small>Injury desk &middot; season 2 &middot; 18 GW &middot; <span id="modeTag"></span></small></div><nav id="nav"></nav></div>
+<main id="main"></main><div id="ovh"></div>
+<script>
+const GWS=[2,4,6,8,10,12,14,16],TOTAL=18,FOREVER=999;
+const CNT=[[1,30],[2,30],[3,20],[4,10],[5,10]],CAT=[['First Team',70],['Bench',30]],DUR=[['2 games',35,2],['4 games',40,4],['8 games',15,8],['Out for season',10,FOREVER]];
+const COL=['#ffc400','#ff2d46','#ff8a1f','#9c1126','#ffe07a','#ff5c70','#d99a00','#c4182f','#ffb347','#7a0e1d','#fff0b0','#ff7a1a','#e0243c'],DARK=new Set(['#ffc400','#ff8a1f','#ffe07a','#d99a00','#ffb347','#fff0b0','#ff7a1a']);
+let warn=false,S,tab='spin',asof=null,undo=[],busy=false,auto=false;
+let MODE='local',REV=0,KEY='',pend=false,pushing=false,lastSig='';
+const API='/api/state';
+const canSpin=()=>MODE!=='viewer';
+const sigOf=()=>JSON.stringify([S.inj,S.rounds,S.log,S.cur,S.nid]);
+const sharedPart=()=>({inj:S.inj,rounds:S.rounds,log:S.log,cur:S.cur,nid:S.nid,rev:REV});
+function applyShared(st){st=st||{};S.inj=st.inj||[];S.rounds=st.rounds||[];S.log=st.log||[];S.cur=st.cur||null;S.nid=st.nid||1;REV=st.rev||0;lastSig=sigOf()}
+async function push(){if(MODE!=='admin')return;pend=true;if(pushing)return;pushing=true;
+ while(pend){pend=false;try{const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json','x-admin-key':KEY},body:JSON.stringify({state:sharedPart()})});
+  const j=await r.json().catch(()=>({}));
+  if(r.ok)REV=j.rev;else if(r.status===409){applyShared(j.state);toast('Another device changed the data. Loaded the latest.');pend=false;render()}else{toast('Could not save to the server: '+(j.error||r.status))}}catch(e){toast('Offline: not saved to the server')}}
+ pushing=false}
+async function poll(){if(MODE==='local'||busy||pushing||pend)return;try{const r=await fetch(API+'?t='+Date.now());const j=await r.json();const st=j.state;if(st&&st.rev!==REV){applyShared(st);render()}}catch(e){}}
+async function init(){load();
+ try{const r=await fetch(API+'?t='+Date.now());if(r.ok&&(r.headers.get('content-type')||'').includes('json')){const j=await r.json();MODE='viewer';applyShared(j.state);
+  let k='';try{k=localStorage.getItem('ipl_admin_key')||''}catch(e){}
+  if(k){const c=await fetch(API,{method:'POST',headers:{'content-type':'application/json','x-admin-key':k},body:JSON.stringify({action:'check'})});if(c.ok){KEY=k;MODE='admin'}}}}catch(e){}
+ lastSig=sigOf();render();setInterval(poll,5000)}
+function loginBox(){q('#ovh').innerHTML=`<div id="ov"><div class="card"><div class="big" style="font-size:20px">Admin passcode</div><input type="password" id="ak" style="width:100%;margin-bottom:10px"><div class="row"><button class="btn hot" id="go">Unlock</button><button class="btn" id="no">Cancel</button></div></div></div>`;q('#no').onclick=()=>q('#ovh').innerHTML='';
+ q('#go').onclick=async()=>{const k=q('#ak').value;try{const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json','x-admin-key':k},body:JSON.stringify({action:'check'})});if(r.ok){KEY=k;MODE='admin';try{localStorage.setItem('ipl_admin_key',k)}catch(e){}q('#ovh').innerHTML='';render()}else toast(r.status===403?'Wrong passcode':r.status===500?'Server has no ADMIN_KEY set yet':'Server error '+r.status)}catch(e){toast('Could not reach the server')}}}
+function adminLogout(){KEY='';MODE='viewer';try{localStorage.removeItem('ipl_admin_key')}catch(e){}render()}
+const q=s=>document.querySelector(s);
+const TD=[{"n":"CSK","full":"Chennai Super Kings","owner":"Happy BE & Takshil","st":["Sanju Samson","Rahul Tripathi","Rahul Tewatia","Paul Walter","Deepak Hooda","Liam Livingstone","Roston Chase","Nishant Sindhu","Kanishk Chouhan","Shivang Kumar","Noor Ahmad"],"bn":["Rahmanullah Gurbaz","Ravi Singh","Tejasvi Singh","Travis Head","Vihaan Malhotra","Uday Saharan","Shubham Khajuria","Pat Cummins","Lockie Ferguson","Shivam Mavi","Jaydev Unadkat","Akash Singh","M Siddharth","Mayank Markande"],"c":"Noor Ahmad"},{"n":"MI","full":"Mumbai Indians","owner":"Tanay & Rudra","st":["Sai Sudharsan","Prabhsimran Singh","Josh Inglis","Rajat Patidar","Dewald Brevis","Nitish Kumar Reddy","Mitchell Santner","Wanindu Hasaranga","Avesh Khan","Arshdeep Singh","Jasprit Bumrah"],"bn":["Shai Hope","Anmolpreet Singh","Sahil Parakh","Smaran Ravichandran","Anshul Kamboj","Mitchell Owen","Yudhvir Singh Charak","Sakib Hussain","Xavier Bartlett","Matt Henry","Akash Deep","Brijesh Sharma","Mukesh Choudhary","Auqib Nabi"],"c":"Rajat Patidar"},{"n":"RCB","full":"Royal Challengers Bengaluru","owner":"Hawks & Zoro","st":["Virat Kohli","Phil Salt","Harry Brook","Tilak Varma","Urvil Patel","Shivam Dube","Romario Shepherd","Ravindra Jadeja","Sam Curran","Bhuvneshwar Kumar","Kartik Tyagi"],"bn":["Sherfane Rutherford","Akshat Raghuwanshi","Shardul Thakur","Rachin Ravindra","Suyash Sharma","Yash Raj Punja","Trent Boult","Dushmantha Chameera","Vicky Ostwal"],"c":"Harry Brook"},{"n":"KKR","full":"Kolkata Knight Riders","owner":"John Martin","st":["Sunil Narine","Pathum Nissanka","Devdutt Padikkal","Dhruv Jurel","Rishabh Pant","Venkatesh Iyer","Suryansh Shedge","Jason Holder","Khaleel Ahmed","Varun Chakaravarthy","Josh Hazlewood"],"bn":["Quinton de Kock","Tristan Stubbs","Nehal Wadhera","Harsh Dubey","Fazalhaq Farooqi","Harshal Patel","Zeeshan Ansari","Maheesh Theekshana"],"c":"Devdutt Padikkal"},{"n":"SRH","full":"Sunrisers Hyderabad","owner":"Utsav & Som","st":["Abhishek Sharma","Ruturaj Gaikwad","Heinrich Klaasen","Donovan Ferreira","Marcus Stoinis","Ashutosh Sharma","Marco Jansen","Krunal Pandya","Vijaykumar Vyshak","Prasidh Krishna","Yuzvendra Chahal"],"bn":["Abishek Porel","Kusal Mendis","Aiden Markram","Sarfaraz Khan","Shubham Dubey","Prashant Veer","Karan Lal","Adam Zampa","Gurnoor Brar","Ashok Sharma","Praful Hinge"],"c":"Heinrich Klaasen"},{"n":"RR","full":"Rajasthan Royals","owner":"RoWayne","st":["Vaibhav Sooryavanshi","Yashasvi Jaiswal","Nicholas Pooran","Jacob Bethell","Ben Stokes","Washington Sundar","Ramandeep Singh","Ravi Bishnoi","Mohammed Shami","Sandeep Sharma","Jacob Duffy"],"bn":["Mukul Choudhary","Kumar Kushagra","Abdul Samad","Manan Vohra","Corbin Bosch","Jamie Overton","Glenn Phillips","Arshad Khan","Nandre Burger","Rahul Chahar","Simarjeet Singh","Chetan Sakariya","Arjun Tendulkar","M Nidheesh"],"c":"Ben Stokes"},{"n":"DC","full":"Delhi Capitals","owner":"Adarsh & Blue Maveric","st":["KL Rahul","Ayush Mhatre","Cameron Green","Riyan Parag","Will Jacks","Axar Patel","Aniket Verma","Lungi Ngidi","Digvesh Rathi","Matheesha Pathirana","Mohammed Siraj"],"bn":["Lhuan-dre Pretorius","Sameer Rizvi","Yash Dhull","Atharva Taide","Karun Nair","Azmatullah Omarzai","Anukul Roy","Vipraj Nigam","Vaibhav Arora","Mayank Yadav","Gerald Coetzee","Ashwani Kumar","Shreyas Gopal","Kumar Kartikeya"],"c":"KL Rahul"},{"n":"PBKS","full":"Punjab Kings","owner":"Rooh ki Aadat & Heisenberg","st":["Jos Buttler","Rohit Sharma","Shreyas Iyer","Nitish Rana","Shimron Hetmyer","Hardik Pandya","Ayush Badoni","Rashid Khan","Jofra Archer","Mohsin Khan","Yash Dayal"],"bn":["Salil Arora","Tim Seifert","Manish Pandey","Madhav Tiwari","Harpreet Brar","Jack Edwards","Tushar Deshpande","Blessing Muzarabani","Ishant Sharma"],"c":"Shreyas Iyer"},{"n":"GT","full":"Gujarat Titans","owner":"Veer","st":["Shubman Gill","Finn Allen","David Miller","Ishan Kishan","Jitesh Sharma","Tim David","Manav Suthar","R Sai Kishore","Kagiso Rabada","Prince Yadav","Mukesh Kumar"],"bn":["Kartik Sharma","Tom Banton","Shahrukh Khan","Prithvi Shaw","Mahipal Lomror","Naman Dhir","Cooper Connolly","Eshan Malinga","T Natarajan","Yash Thakur","Mahli Beardman","Raj Limbani","Saurabh Dubey"],"c":"Ishan Kishan"},{"n":"LSG","full":"Lucknow Super Giants","owner":"Dubbu","st":["Priyansh Arya","Mitchell Marsh","Suryakumar Yadav","Ryan Rickelton","Rinku Singh","Shashank Singh","Rasikh Salam Dar","Harshit Rana","Akeal Hosein","Mitchell Starc","Kuldeep Yadav"],"bn":["Jonny Bairstow","Angkrish Raghuvanshi","Rovman Powell","Shahbaz Ahmed","Michael Bracewell","Ajay Mandal","Nathan Ellis","Deepak Chahar"],"c":"Suryakumar Yadav"}],WKS=["Heinrich Klaasen","Ishan Kishan","Jos Buttler","KL Rahul","Nicholas Pooran","Phil Salt","Prabhsimran Singh","Ryan Rickelton","Sanju Samson"];
+function def(){return {v:2,teams:JSON.parse(JSON.stringify(TD)),inj:[],rounds:[],log:[],cur:null,nid:1}}
+function load(){try{S=JSON.parse(localStorage.getItem('ipl_injury_s2_v2'))}catch(e){}if(!S||!S.teams||S.v!==2||!S.teams[0].full)S=def()}
+function save(){try{localStorage.setItem('ipl_injury_s2_v2',JSON.stringify(S))}catch(e){}
+ if(MODE==='admin'){const g=sigOf();if(g!==lastSig){lastSig=g;push()}}}
+function rnd(){return crypto.getRandomValues(new Uint32Array(1))[0]/4294967296}
+function pickW(ws){const t=ws.reduce((a,b)=>a+b,0);let r=rnd()*t;for(let i=0;i<ws.length;i++){r-=ws[i];if(r<0)return i}return ws.length-1}
+function say(t){S.log.unshift({t:new Date().toLocaleString(),m:t});save()}
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const lastGW=()=>S.rounds.length?Math.max(...S.rounds.map(r=>r.gw)):0;
+function activeInj(gw){return S.inj.filter(i=>i.end>=gw+1&&i.gw<gw+1)}   // injuries live at the next gameweek
+function ret(i){if(i.end>=FOREVER)return 'Out for the season (incl. playoffs)';if(i.end>TOTAL)return 'Out through GW'+TOTAL+' + '+(i.end-TOTAL)+' playoff game'+(i.end-TOTAL>1?'s':'');if(i.end===TOTAL)return 'Back for the playoffs';return 'Returns GW'+(i.end+1)}
+/* ---------- wheel ---------- */
+let rot=0;
+function wheelSVG(segs){
+  const tot=segs.reduce((a,s)=>a+s.w,0);let a=0,out='',R=150;
+  segs.forEach((s,i)=>{const sp=s.w/tot*360,a0=a,a1=a+sp;a=a1;
+    const p=(d)=>{const r=(d-90)*Math.PI/180;return [160+R*Math.cos(r),160+R*Math.sin(r)]};
+    const [x0,y0]=p(a0),[x1,y1]=p(a1),big=sp>180?1:0;
+    const d=segs.length===1?`M160 10 A150 150 0 1 1 159.9 10Z`:`M160 160 L${x0} ${y0} A${R} ${R} 0 ${big} 1 ${x1} ${y1}Z`;
+    const mid=(a0+a1)/2,[tx,ty]=(()=>{const r=(mid-90)*Math.PI/180;return [160+R*.62*Math.cos(r),160+R*.62*Math.sin(r)]})();
+    let lab=s.l;const fs=segs.length>9?9:segs.length>5?11:13;const mx=segs.length>9?11:14;if(lab.length>mx)lab=lab.slice(0,mx-1)+'…';
+    out+=`<path d="${d}" fill="${COL[i%COL.length]}" fill-opacity=".85" stroke="#050507" stroke-width="2.5"/><text x="${tx}" y="${ty}" font-size="${fs}" font-weight="700" fill="${DARK.has(COL[i%COL.length])?'#07070a':'#fff'}" text-anchor="middle" dominant-baseline="middle" transform="rotate(${mid} ${tx} ${ty})">${esc(lab)}</text>`});
+  return `<svg id="wheel" viewBox="0 0 320 320"><g>${out}</g><circle cx="160" cy="160" r="18" fill="#050507" stroke="#ffc400" stroke-width="3"/></svg>`}
+function segMid(segs,idx){const tot=segs.reduce((a,s)=>a+s.w,0);let a=0;for(let i=0;i<idx;i++)a+=segs[i].w/tot*360;const sp=segs[idx].w/tot*360;return {mid:a+sp/2,sp}}
+function spinTo(segs,idx){return new Promise(res=>{const w=q('#wheel');if(!w){res();return}
+  const {mid,sp}=segMid(segs,idx),jit=(rnd()-.5)*sp*.6,t=((-(mid+jit))%360+360)%360,delta=((t-rot%360)+360)%360,from=rot;rot=rot+1800+delta;
+  w.style.transform=`rotate(${rot}deg)`;
+  try{w.animate([{transform:`rotate(${from}deg)`},{transform:`rotate(${rot}deg)`}],{duration:4000,easing:'cubic-bezier(.12,.7,.1,1)'})}catch(e){}
+  setTimeout(res,4100)})}
+function toast(m){const t=document.createElement('div');t.id='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),4000)}
+function ask(msg,fn){q('#ovh').innerHTML=`<div id="ov"><div class="card"><div class="big" style="font-size:20px">${esc(msg)}</div><div class="row"><button class="btn red" id="ok">Yes, do it</button><button class="btn" id="no">Cancel</button></div></div></div>`;q('#no').onclick=()=>q('#ovh').innerHTML='';q('#ok').onclick=()=>{q('#ovh').innerHTML='';fn()}}
+/* ---------- round engine ---------- */
+function tm(i){return S.teams[i]}
+function eligible(ti,cat,gw){const t=tm(ti),pool=cat===0?t.st:t.bn,out=new Set(activeInj(gw).filter(x=>x.team===ti).map(x=>x.player));return pool.filter(p=>!out.has(p))}
+function nextStep(){const c=S.cur;if(!c)return null;if(c.n==null)return {k:'count'};if(c.teams.length<c.n)return {k:'team'};
+  for(let i=0;i<c.items.length;i++){const it=c.items[i];if(it.cat==null)return {k:'cat',i};if(it.player==null)return {k:'player',i};if(it.dur==null)return {k:'dur',i}}return null}
+function segsFor(st){const c=S.cur;
+  if(st.k==='count')return {t:'How many teams are hit?',s:CNT.map(x=>({l:x[0]+' team'+(x[0]>1?'s':''),w:x[1]}))};
+  if(st.k==='team'){const left=S.teams.map((t,i)=>i).filter(i=>!c.teams.includes(i));return {t:`Which team? (${c.teams.length+1} of ${c.n})`,s:left.map(i=>({l:tm(i).n,w:1,v:i}))}}
+  const it=c.items[st.i];
+  if(st.k==='cat')return {t:esc(tm(it.team).n)+': first team or bench?',s:CAT.map(x=>({l:x[0],w:x[1]}))};
+  if(st.k==='player'){const p=eligible(it.team,it.cat,c.gw);return {t:esc(tm(it.team).n)+': which player?',s:p.map(n=>({l:n,w:1}))}}
+  return {t:esc(tm(it.team).n)+': injury length',s:DUR.map(x=>({l:x[0],w:x[1]}))}}
+function preview(){const st=nextStep();if(!st)return null;if(st.k==='player'){const it=S.cur.items[st.i];if(!eligible(it.team,it.cat,S.cur.gw).length){const o=1-it.cat;if(eligible(it.team,o,S.cur.gw).length){it.cat=o;it.sw=true;undo.push(()=>{it.cat=1-it.cat;it.sw=false});say(`${tm(it.team).n}: no eligible ${CAT[1-o][0]} player, category switched to ${CAT[o][0]}`)}else{return {err:`${tm(it.team).n} has no eligible players. Fill the squad first.`}}}}return segsFor(st)}
+async function doStep(){if(busy)return;const st=nextStep();if(!st)return;const pv=preview();
+  if(pv&&pv.err){toast(pv.err);auto=false;return}
+  const g=segsFor(nextStep());busy=true;document.querySelectorAll('#main .btn').forEach(b=>b.disabled=true);
+  const idx=pickW(g.s.map(s=>s.w));await spinTo(g.s,idx);const c=S.cur,k=nextStep().k,s=nextStep();
+  if(k==='count'){c.n=Math.min(CNT[idx][0],S.teams.length);undo.push(()=>{c.n=null})}
+  else if(k==='team'){const ti=g.s[idx].v;c.teams.push(ti);c.items.push({team:ti,cat:null,player:null,dur:null});undo.push(()=>{c.teams.pop();c.items.pop()})}
+  else{const it=c.items[s.i];if(k==='cat'){it.cat=idx;undo.push(()=>{it.cat=null;it.sw=false})}else if(k==='player'){it.player=g.s[idx].l;undo.push(()=>{it.player=null})}else{it.dur=idx;undo.push(()=>{it.dur=null})}}
+  say(`GW${c.gw} round: ${g.t.replace(/&amp;/g,'&')} → ${g.s[idx].l}`);busy=false;
+  if(!nextStep())lock();render()}
+function lock(){const c=S.cur;const items=c.items.map(it=>({id:S.nid++,gw:c.gw,team:it.team,player:it.player,cat:it.cat,games:DUR[it.dur][2],end:DUR[it.dur][2]>=FOREVER?FOREVER:c.gw+DUR[it.dur][2],rep:false,sw:!!it.sw}));
+  S.inj.push(...items);S.rounds.push({gw:c.gw,n:c.n,ids:items.map(i=>i.id),time:new Date().toLocaleString()});say(`GW${c.gw} round locked: ${items.length} injur${items.length>1?'ies':'y'} recorded`);S.cur=null;undo=[];auto=false;asof=c.gw;save()}
+function startRound(gw){if(S.teams.some(t=>!t.st.length)){warn=true;render();return}warn=false;S.cur={gw,n:null,teams:[],items:[]};undo=[];say(`GW${gw} injury round started`);render()}
+function undoStep(){if(busy||!undo.length)return;undo.pop()();say('Last spin step undone (re-spin allowed)');render()}
+function unlockLast(){const r=S.rounds[S.rounds.length-1];if(!r)return;ask(`Unlock GW${r.gw}? This deletes its injuries so the round can be re-run.`,()=>unlockDo(r))}
+function unlockDo(r){S.inj=S.inj.filter(i=>!r.ids.includes(i.id));S.rounds.pop();say(`GW${r.gw} round UNLOCKED and its injuries removed`);render()}
+async function runAll(){auto=true;while(auto&&S.cur&&nextStep()){await doStep();await new Promise(r=>setTimeout(r,700))}auto=false;render()}
+/* ---------- views ---------- */
+function render(spinning){save();
+  q('#nav').innerHTML=[['spin','Spin'],['inj','Injuries'],['sq','Squads'],['log','Log']].map(([k,l])=>`<button aria-pressed="${tab===k}" onclick="tab='${k}';render()">${l}</button>`).join('')+(MODE==='viewer'?'<button onclick="loginBox()">Admin</button>':MODE==='admin'?'<button onclick="adminLogout()">Admin on &middot; log out</button>':'');
+ q('#modeTag').textContent={local:'Local mode',viewer:'Live &middot; view only',admin:'Live &middot; admin'}[MODE].replace('&middot;','·');
+  q('#main').innerHTML=({spin:vSpin,inj:vInj,sq:vSq,log:vLog})[tab]();
+  if(tab==='spin')drawPending()}
+function injCard(i,cls){return `<div class="inj ${cls||''}"><b>${esc(tm(i.team).n)} <span class="tg ${i.cat?'':'gold'}">${CAT[i.cat][0]}</span></b><span class="len">${i.games>=FOREVER?'SEASON':i.games+' GAMES'}</span><span class="pl">${esc(i.player)}</span><span></span><small>${ret(i)}</small></div>`}
+function vSpin(){
+  const done=new Set(S.rounds.map(r=>r.gw));
+  let h=!canSpin()?'':`<div class="card"><div class="step">Step 1</div><div class="big">Pick the gameweek</div><div class="sm mu">The injury round happens after the gameweek you pick. Injuries count from the next game.</div>
+  <div class="gwbar">${GWS.map(g=>`<button class="btn ${done.has(g)?'done':S.cur&&S.cur.gw===g?'hot':''}" ${done.has(g)||S.cur?'disabled':''} onclick="startRound(${g})">GW ${g}</button>`).join('')}</div>
+  <div class="sm mu" style="margin-top:8px">GW 17 and 18: no injuries.</div>
+  ${warn?`<div class="note"><b>Squads not added yet.</b> Every team needs a starting 11 before a round can run. Check the Squads tab.</div>`:''}</div>`;
+  if(S.cur&&!canSpin()){h+=`<div class="stage" style="grid-template-columns:1fr">${liveCard(S.cur)}</div>`}
+  else if(S.cur){const c=S.cur,st=nextStep();
+    h+=`<div class="stage"><div class="card"><div class="step">Wheel</div><div class="big" id="stepTitle">${st?'':'Done'}</div><div id="wheelBox"><div id="ptr"></div><div id="wheelHolder"></div></div></div><div>
+    <div class="card"><div class="step">Step 2 &middot; Round after GW ${c.gw}</div><div class="big">Spin</div>
+    <div class="row"><button class="btn hot" onclick="doStep()" ${busy?'disabled':''}>Spin once</button><button class="btn red" onclick="runAll()" ${busy?'disabled':''}>Run full round</button><button class="btn" onclick="undoStep()" ${busy||!undo.length?'disabled':''}>Undo last</button></div>
+    <div class="sm mu" style="margin-top:10px">Each spin does one thing: how many teams, then which teams, then for each team first team or bench, the player, and the length. Results come from a secure random draw, then the wheel animates to it. Every step goes in the Log.</div></div>
+    <div class="card"><div class="step">Live injury report</div><div class="big">${c.n==null?'Waiting':c.n+' team'+(c.n>1?'s':'')+' hit'}</div>
+    ${c.items.map(it=>`<div class="inj ${it.dur!=null?'fin':'wait'}"><b>${esc(tm(it.team).n)} ${it.cat!=null?`<span class="tg ${it.cat?'':'gold'}">${CAT[it.cat][0]}</span>`:''}${it.sw?' <span class="tg red">switched</span>':''}</b><span class="len">${it.dur!=null?(DUR[it.dur][2]>=FOREVER?'SEASON':DUR[it.dur][2]+' GAMES'):''}</span><span class="pl">${it.player?esc(it.player):'<span class="mu">picking player...</span>'}</span></div>`).join('')||'<div class="mu">Teams appear here as they are spun.</div>'}</div></div></div>`}
+  else if(S.rounds.length){const r=S.rounds[S.rounds.length-1],its=S.inj.filter(i=>r.ids.includes(i.id));
+    h+=`<div class="card"><div class="step">Latest result &middot; after GW ${r.gw}</div><div class="big">${its.length} injur${its.length>1?'ies':'y'}</div>${its.map(i=>injCard(i)).join('')}
+    <div class="row"><button class="btn hot" onclick="card()">Download share card</button>${canSpin()?'<button class="btn" onclick="unlockLast()">Unlock and redo this round</button>':''}</div></div>`}
+  else if(!canSpin())h+=`<div class="card"><div class="step">Live</div><div class="big">No injuries yet</div><div class="sm mu">Results appear here as soon as a round is run. This page updates by itself.</div></div>`;
+  else h+=`<div class="stage"><div class="card"><div class="step">Preview</div><div class="big">The wheel</div><div id="wheelBox"><div id="ptr"></div><div id="wheelHolder"></div></div></div><div class="card"><div class="step">How a round runs</div><div class="big">5 spins per team</div><div class="sm mu">1. How many teams are hit (1 to 5)<br>2. Which teams<br>3. First team or bench<br>4. Which player<br>5. How long (2, 4, 8 games or the season)<br><br>Results appear in a live report beside the wheel, then land in the Injuries tab.</div></div></div>`;
+  return h}
+function liveCard(c){return `<div class="card"><div class="step">Live injury report &middot; after GW ${c.gw}</div><div class="big">${c.n==null?'Spinning now':c.n+' team'+(c.n>1?'s':'')+' hit'}</div>${c.items.map(it=>`<div class="inj ${it.dur!=null?'fin':'wait'}"><b>${esc(tm(it.team).n)} ${it.cat!=null?`<span class="tg ${it.cat?'':'gold'}">${CAT[it.cat][0]}</span>`:''}${it.sw?' <span class="tg red">switched</span>':''}</b><span class="len">${it.dur!=null?(DUR[it.dur][2]>=FOREVER?'SEASON':DUR[it.dur][2]+' GAMES'):''}</span><span class="pl">${it.player?esc(it.player):'<span class="mu">picking player...</span>'}</span></div>`).join('')||'<div class="mu">Teams appear here as they are spun.</div>'}</div>`}
+function drawPending(){const holder=q('#wheelHolder');if(!holder)return;
+  const st=S.cur?nextStep():{k:'count'};
+  if(!st){holder.innerHTML=wheelSVG([{l:'Done',w:1}]);return}
+  let pv;if(S.cur)pv=segsFor(st);else pv={t:'How many teams are hit?',s:CNT.map(x=>({l:x[0]+' team'+(x[0]>1?'s':''),w:x[1]}))};
+  if(!pv.s.length){holder.innerHTML='';return}
+  const ti=q('#stepTitle');if(ti)ti.innerHTML=pv.t;holder.innerHTML=wheelSVG(pv.s);const w=q('#wheel');w.style.transform=`rotate(${rot}deg)`}
+function vInj(){const gw=asof??lastGW();
+  const sel=`<select onchange="asof=+this.value;render()">${[0,...S.rounds.map(r=>r.gw)].map(g=>`<option value="${g}" ${g===gw?'selected':''}>after GW ${g}</option>`).join('')}</select>`;
+  const act=activeInj(gw),rep=S.inj.filter(i=>i.end>=FOREVER);
+  let h=`<div class="card"><div class="step">Who is out</div><div class="row"><div class="big" style="margin:0">${act.length} player${act.length===1?'':'s'} out</div>${sel}</div>
+  <div class="tw"><table><tr><th>Team</th><th>Player</th><th>Type</th><th>Length</th><th>Status</th></tr>${act.map(i=>`<tr><td>${esc(tm(i.team).n)}</td><td>${esc(i.player)}</td><td>${CAT[i.cat][0]}</td><td>${i.games>=FOREVER?'Season':i.games}</td><td>${ret(i)}</td></tr>`).join('')||'<tr><td colspan="5" class="mu">Nobody out yet. Run a round on the Spin tab.</td></tr>'}</table></div></div>`;
+  h+=`<div class="card"><div class="step">Season-ending</div><div class="big">Injury replacements</div><div class="sm mu">A team can pick a replacement from the unsold players. Tick it once they have.</div><div class="tw"><table><tr><th>Team</th><th>Player out</th><th>Round</th><th>Replacement taken</th></tr>${rep.map(i=>`<tr><td>${esc(tm(i.team).n)}</td><td>${esc(i.player)}</td><td>GW ${i.gw}</td><td><input type="checkbox" ${i.rep?'checked':''} ${canSpin()?'':'disabled'} onchange="S.inj.find(x=>x.id==${i.id}).rep=this.checked;say('Replacement '+(this.checked?'taken':'unmarked')+': ${esc(i.player).replace(/'/g,'')}');save()"></td></tr>`).join('')||'<tr><td colspan="4" class="mu">None yet.</td></tr>'}</table></div></div>`;
+  h+=`<div class="card"><div class="step">History</div><div class="big">All injuries</div><div class="tw"><table><tr><th>GW</th><th>Team</th><th>Player</th><th>Type</th><th>Length</th><th>Returns</th></tr>${S.inj.slice().reverse().map(i=>`<tr><td>${i.gw}</td><td>${esc(tm(i.team).n)}</td><td>${esc(i.player)}</td><td>${CAT[i.cat][0]}</td><td>${i.games>=FOREVER?'Season':i.games}</td><td>${ret(i)}</td></tr>`).join('')||'<tr><td colspan="6" class="mu">No injuries yet.</td></tr>'}</table></div></div>`;
+  return h}
+function vSq(){
+  let h=`<div class="card"><div class="step">Season data</div><div class="big">Squads</div>
+  <div class="row"><button class="btn" onclick="exp()">Export data</button>${canSpin()?`<label class="btn" style="cursor:pointer">Import data<input type="file" accept=".json" style="display:none" onchange="imp(this)"></label><button class="btn red" onclick="ask('Reset all injuries, rounds and the log? Squads stay as they are.',resetInj)">Reset injuries</button>`:''}</div>
+  <div class="note">Squads and starting 11s are fixed for the season. <b>Export data</b> downloads a backup of every injury, round and log entry. <b>Import data</b> loads that file back, for example on another device or after your browser data is cleared. <b>Reset injuries</b> clears all injury results but keeps the squads. Nothing is sent anywhere.</div></div><div class="grid">`;
+  const out=new Set(activeInj(lastGW()).map(x=>x.team+'|'+x.player));
+  const li=(i,n,xs)=>`<div class="${out.has(i+'|'+n)?'out':''}" style="font-weight:600">${esc(n)}${xs}</div>`;
+  S.teams.forEach((t,i)=>{h+=`<div class="card"><div class="step">${esc(t.owner)}</div><div class="big" style="font-size:22px;margin-bottom:6px">${esc(t.n)} <span class="mu sm" style="font-weight:500;letter-spacing:0">${esc(t.full)}</span></div>
+  <div class="lbl">Starting 11</div>${t.st.map(n=>li(i,n,(n===t.c?' <span class="tg gold">C</span>':'')+(WKS.includes(n)?' <span class="tg">WK</span>':''))).join('')}
+  <div class="lbl">Bench (${t.bn.length})</div>${t.bn.map(n=>li(i,n,'')).join('')}</div>`});
+  return h+'</div>'}
+function resetInj(){S.inj=[];S.rounds=[];S.log=[];S.cur=null;S.nid=1;undo=[];rot=0;asof=null;say('Injuries reset (squads unchanged)');render()}
+function vLog(){return `<div class="card log"><div class="step">Audit trail</div><div class="big">Log</div>${S.log.map(l=>`<div><span>${l.t}</span> &nbsp; ${esc(l.m)}</div>`).join('')||'<div class="mu">Empty.</div>'}</div>`}
+function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='ipl-injury-data.json';a.click()}
+function imp(el){const f=el.files[0];if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);if(!d.teams||d.v!==2)throw 0;S=d;say('Data imported');render()}catch(e){toast('Not a valid file')}})}
+function card(){const r=S.rounds[S.rounds.length-1];if(!r)return;const its=S.inj.filter(i=>r.ids.includes(i.id)),W=1080,H=300+its.length*150+70,c=document.createElement('canvas');c.width=W*2;c.height=H*2;const x=c.getContext('2d');x.scale(2,2);
+  const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#0b0e18');g.addColorStop(1,'#07080d');x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.fillStyle='#ffc400';x.font='800 54px system-ui,sans-serif';x.fillText('IPL SIM INJURY REPORT',60,110);x.fillStyle='#ff2d46';x.font='600 28px system-ui,sans-serif';x.fillText('After Gameweek '+r.gw,60,160);
+  x.fillStyle='#8a91ab';x.font='22px system-ui,sans-serif';x.fillText(its.length+' team'+(its.length>1?'s':'')+' affected',60,200);
+  its.forEach((i,k)=>{const y=240+k*150;x.fillStyle='#10121b';x.beginPath();x.roundRect(50,y,W-100,128,16);x.fill();x.strokeStyle='#262a3b';x.stroke();
+    x.fillStyle='#e9ecf6';x.font='700 32px system-ui,sans-serif';x.fillText(tm(i.team).full||tm(i.team).n,78,y+48);
+    x.fillStyle='#ffc400';x.font='700 32px system-ui,sans-serif';const d=i.games>=FOREVER?'OUT FOR SEASON':i.games+' GAMES';x.textAlign='right';x.fillText(d,W-78,y+48);x.textAlign='left';
+    x.fillStyle='#e9ecf6';x.font='28px system-ui,sans-serif';x.fillText(i.player+'  ('+CAT[i.cat][0]+')',78,y+88);
+    x.fillStyle='#8a91ab';x.font='20px system-ui,sans-serif';x.fillText(ret(i),78,y+116)});
+  x.fillStyle='#8a91ab';x.font='18px system-ui,sans-serif';x.fillText('Injuries carry into the playoffs',60,H-30);
+  const a=document.createElement('a');a.href=c.toDataURL('image/png');a.download='injury-report-GW'+r.gw+'.png';a.click()}
+init();
+</script></body></html>
